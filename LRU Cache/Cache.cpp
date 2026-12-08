@@ -67,7 +67,7 @@ public:
     }
 };
 
-
+//At the very first write this class then implement other classes
 class Cache{
 private:
     CacheStorage* storage;
@@ -97,6 +97,25 @@ public:
             storage->remove(keyToBeRemoved);
         }
         storage->put(key, value);
-        evictionStrategy->evictKeyRule(key);
+        evictionStrategy->evictKeyRule(key); //check if the element is already present or not inside it
     }
 };
+
+int main(){
+    int capacity = 3;
+    CacheStorage* InMemoryCacheStorage = new InMemoryCacheStorage(capacity);
+    CacheEvictionStrategy* LRUCacheEvictionStrategy = new LRUCacheEvictionStrategy();
+
+    Cache cache(InMemoryCacheStorage, LRUCacheEvictionStrategy);
+
+    cache.put("1", "Apple");
+    cache.put("2", "Banana");
+    cache.put("3", "Cherry");
+    cache.put("4", "Date");
+
+    cout << "Should be none: " << cache.get("1") << endl;
+    cout<<cache.get("4")<<endl;
+
+
+    return 0;
+}
