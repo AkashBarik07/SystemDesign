@@ -14,58 +14,69 @@ public:
 class CacheEvictionStrategy{
 public:
     virtual string evictKey() = 0; //this evict key will be removed
-    virtual void evictKeyRule() = 0;//this will handle the removing logic of a evict key
+    virtual void evictKeyRule(string key) = 0;//this will handle the removing logic of a evict key
     virtual ~CacheEvictionStrategy(){}
 };
 
-class LRUCacheEvictionStrategy: public CacheEvictionStrategy{
+
+class LRUCacheEvictionStrategy : public CacheEvictionStrategy {
 private:
-    unordered_set<string> existingkeys;
-    dequeue<string> accessOrderList;
+    unordered_map<string, list<string>::iterator> existingkeys;
+    list<string> accessOrderList;
+
 public:
-    string evictKey() override{// it will handle which key to be removed
-        string keyToBeRemoved = accessOrderList.front();
+    string evictKey() override {
+        string key = accessOrderList.front();
 
         accessOrderList.pop_front();
-        existingkeys.erase(keyToBeRemoved);
+        existingkeys.erase(key);
 
-        return keyToBeRemoved;
+        return key;
     }
-    void evictKeyRule(string key) override{
-        if(existingkeys.find(key) != existingkeys.end()){
-            accessOrderList.remove(key);
+
+    void evictKeyRule(string key) override {
+        if (existingkeys.find(key) != existingkeys.end()) {
+            accessOrderList.erase(existingkeys[key]);
         }
+
         accessOrderList.push_back(key);
-        existingkeys.insert(key);
+
+        existingkeys[key] = prev(accessOrderList.end());
     }
 };
 
-class InMemoryCacheStorage: public CacheStorage{
+
+
+class InMemoryCacheStorage : public CacheStorage {
 private:
     int Capacity;
     unordered_map<string, string> mp;
+
 public:
-    InMemoryCacheStorage(int capacity) override{
-        this->capacity = Capacity;
+    InMemoryCacheStorage(int capacity) {
+        this->Capacity = capacity;
     }
 
-    string get(string key) override{
-        if(mp.find(key) != mp.end()){
+    string get(string key) override {
+        if (mp.find(key) != mp.end()) {
             return mp[key];
         }
         return "";
     }
-    void put(string key, string value) override{
+
+    void put(string key, string value) override {
         mp[key] = value;
     }
-    void remove(string key) override{
+
+    void remove(string key) override {
         mp.erase(key);
     }
 
-    bool isFullCapacity() override{
+    bool isFullCapacity() override {
         return mp.size() == Capacity;
     }
 };
+
 
 //At the very first write this class then implement other classes
 class Cache{
@@ -74,9 +85,9 @@ private:
     CacheEvictionStrategy* evictionStrategy;
 
 public:
-    Cache(CacheStorage* storage, CacheEvictionStrategy* evictionStrategy){
-        this->storage = CacheStorage;
-        this->evictionStrategy = CacheEvictionStrategy;
+    Cache(CacheStorage* storage, CacheEvictionStrategy* evictionStrategy) {
+        this->storage = storage;
+        this->evictionStrategy = evictionStrategy;
     }
 
     //if we do get the order will be changed changed
@@ -101,12 +112,13 @@ public:
     }
 };
 
-int main(){
+int main() {
     int capacity = 3;
-    CacheStorage* InMemoryCacheStorage = new InMemoryCacheStorage(capacity);
-    CacheEvictionStrategy* LRUCacheEvictionStrategy = new LRUCacheEvictionStrategy();
 
-    Cache cache(InMemoryCacheStorage, LRUCacheEvictionStrategy);
+    CacheStorage* storage = new InMemoryCacheStorage(capacity);
+    CacheEvictionStrategy* evictionStrategy = new LRUCacheEvictionStrategy();
+
+    Cache cache(storage, evictionStrategy);
 
     cache.put("1", "Apple");
     cache.put("2", "Banana");
@@ -114,8 +126,7 @@ int main(){
     cache.put("4", "Date");
 
     cout << "Should be none: " << cache.get("1") << endl;
-    cout<<cache.get("4")<<endl;
-
+    cout << cache.get("4") << endl;
 
     return 0;
 }
