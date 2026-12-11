@@ -18,11 +18,10 @@ public:
     virtual ~CacheEvictionStrategy(){}
 };
 
-
 class LRUCacheEvictionStrategy : public CacheEvictionStrategy {
 private:
     unordered_map<string, list<string>::iterator> existingkeys;
-    list<string> accessOrderList;
+    list<string> accessOrderList; //list is a c++ STL which is built in internally as a doubly linked list
 
 public:
     string evictKey() override {
@@ -44,7 +43,6 @@ public:
         existingkeys[key] = prev(accessOrderList.end());
     }
 };
-
 
 
 class InMemoryCacheStorage : public CacheStorage {
